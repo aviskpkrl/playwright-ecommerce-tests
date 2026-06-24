@@ -1,0 +1,47 @@
+{
+  "name": "playwright-ecommerce-testing",
+  "version": "1.0.0",
+  "description": "Playwright TypeScript testing framework for e-commerce applications",
+  "main": "index.js",
+  "scripts": {
+    "test": "playwright test",
+    "test:login": "playwright test --grep @login",
+    "test:checkout": "playwright test --grep @checkout",
+    "test:api": "playwright test --grep @api",
+    "test:buying": "playwright test --grep @buying",
+    "test:flow": "playwright test --grep @flow",
+    "test:cart": "playwright test --grep @cart",
+    "test:dashboard": "playwright test --grep @dashboard",
+    "test:reviews": "playwright test --grep @reviews",
+    "test:offers": "playwright test --grep @offers",
+    "test:returns": "playwright test --grep @returns",
+    "test:homepage": "playwright test --grep @homepage",
+    "test:smoke": "playwright test --grep @login|@checkout|@buying|@cart",
+    "test:all-features": "playwright test",
+    "test:debug": "playwright test --debug",
+    "test:headed": "playwright test --headed",
+    "test:report": "playwright show-report",
+    "lint": "eslint src/**/*.ts",
+    "format": "prettier --write src/**/*.ts"
+  },
+  "keywords": [
+    "playwright",
+    "typescript",
+    "e2e-testing",
+    "e-commerce"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@faker-js/faker": "^8.0.0",
+    "@playwright/test": "^1.40.0",
+    "@types/node": "^20.0.0",
+    "dotenv": "^16.3.1",
+    "eslint": "^8.50.0",
+    "prettier": "^3.0.0",
+    "typescript": "^5.2.0"
+  },
+  "dependencies": {
+    "axios": "^1.6.0"
+  }
+}

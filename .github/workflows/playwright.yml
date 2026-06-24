@@ -1,0 +1,494 @@
+name: Playwright E2E Tests
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+  schedule:
+    - cron: '0 2 * * *'  # Run tests daily at 2 AM UTC
+
+jobs:
+  test:
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    
+    strategy:
+      matrix:
+        browser: [chromium, firefox, webkit]
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps
+      
+      - name: Create .env file
+        run: |
+          echo "BASE_URL=${{ secrets.E2E_BASE_URL }}" >> .env
+          echo "VALID_EMAIL=${{ secrets.E2E_VALID_EMAIL }}" >> .env
+          echo "VALID_PASSWORD=${{ secrets.E2E_VALID_PASSWORD }}" >> .env
+          echo "INVALID_EMAIL=invalid@test.com" >> .env
+          echo "INVALID_PASSWORD=WrongPassword123" >> .env
+          echo "API_BASE_URL=${{ secrets.E2E_API_BASE_URL }}" >> .env
+          echo "CUSTOMER_FIRST_NAME=John" >> .env
+          echo "CUSTOMER_LAST_NAME=Doe" >> .env
+          echo "CUSTOMER_EMAIL=customer@test.com" >> .env
+          echo "CUSTOMER_ADDRESS=123 Main Street" >> .env
+          echo "CUSTOMER_CITY=New York" >> .env
+          echo "CUSTOMER_STATE=NY" >> .env
+          echo "CUSTOMER_POSTAL_CODE=10001" >> .env
+          echo "CUSTOMER_COUNTRY=United States" >> .env
+          echo "CI=true" >> .env
+      
+      - name: Run Playwright tests - ${{ matrix.browser }}
+        run: npx playwright test --project=${{ matrix.browser }}
+      
+      - name: Upload Playwright Report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-report-${{ matrix.browser }}
+          path: playwright-report/
+          retention-days: 30
+      
+      - name: Upload test results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results-${{ matrix.browser }}
+          path: test-results/
+          retention-days: 30
+
+  login-tests:
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    needs: test
+    if: always()
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps
+      
+      - name: Create .env file
+        run: |
+          echo "BASE_URL=${{ secrets.E2E_BASE_URL }}" >> .env
+          echo "VALID_EMAIL=${{ secrets.E2E_VALID_EMAIL }}" >> .env
+          echo "VALID_PASSWORD=${{ secrets.E2E_VALID_PASSWORD }}" >> .env
+          echo "CI=true" >> .env
+      
+      - name: Run Login Tests
+        run: npm run test:login
+      
+      - name: Upload results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: login-test-results
+          path: playwright-report/
+          retention-days: 30
+
+  checkout-tests:
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    needs: test
+    if: always()
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps
+      
+      - name: Create .env file
+        run: |
+          echo "BASE_URL=${{ secrets.E2E_BASE_URL }}" >> .env
+          echo "VALID_EMAIL=${{ secrets.E2E_VALID_EMAIL }}" >> .env
+          echo "VALID_PASSWORD=${{ secrets.E2E_VALID_PASSWORD }}" >> .env
+          echo "CUSTOMER_FIRST_NAME=John" >> .env
+          echo "CUSTOMER_LAST_NAME=Doe" >> .env
+          echo "CUSTOMER_EMAIL=${{ secrets.E2E_VALID_EMAIL }}" >> .env
+          echo "CI=true" >> .env
+      
+      - name: Run Checkout Tests
+        run: npm run test:checkout
+      
+      - name: Upload results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: checkout-test-results
+          path: playwright-report/
+          retention-days: 30
+
+  buying-scenarios-tests:
+    timeout-minutes: 45
+    runs-on: ubuntu-latest
+    needs: test
+    if: always()
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps
+      
+      - name: Create .env file
+        run: |
+          echo "BASE_URL=${{ secrets.E2E_BASE_URL }}" >> .env
+          echo "VALID_EMAIL=${{ secrets.E2E_VALID_EMAIL }}" >> .env
+          echo "VALID_PASSWORD=${{ secrets.E2E_VALID_PASSWORD }}" >> .env
+          echo "CUSTOMER_FIRST_NAME=John" >> .env
+          echo "CUSTOMER_LAST_NAME=Doe" >> .env
+          echo "CUSTOMER_EMAIL=${{ secrets.E2E_VALID_EMAIL }}" >> .env
+          echo "CUSTOMER_ADDRESS=123 Main Street" >> .env
+          echo "CUSTOMER_CITY=New York" >> .env
+          echo "CUSTOMER_STATE=NY" >> .env
+          echo "CUSTOMER_POSTAL_CODE=10001" >> .env
+          echo "CUSTOMER_COUNTRY=United States" >> .env
+          echo "CI=true" >> .env
+      
+      - name: Run Buying Scenario Tests
+        run: npm run test:buying
+      
+      - name: Upload results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: buying-scenarios-test-results
+          path: playwright-report/
+          retention-days: 30
+
+  api-tests:
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    needs: test
+    if: always()
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps
+      
+      - name: Create .env file
+        run: |
+          echo "API_BASE_URL=${{ secrets.E2E_API_BASE_URL }}" >> .env
+          echo "VALID_EMAIL=${{ secrets.E2E_VALID_EMAIL }}" >> .env
+          echo "VALID_PASSWORD=${{ secrets.E2E_VALID_PASSWORD }}" >> .env
+          echo "CI=true" >> .env
+      
+      - name: Run API Tests
+        run: npm run test:api
+      
+      - name: Upload results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: api-test-results
+          path: playwright-report/
+          retention-days: 30
+
+  cart-tests:
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    needs: test
+    if: always()
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps
+      
+      - name: Create .env file
+        run: |
+          echo "BASE_URL=${{ secrets.E2E_BASE_URL }}" >> .env
+          echo "VALID_EMAIL=${{ secrets.E2E_VALID_EMAIL }}" >> .env
+          echo "VALID_PASSWORD=${{ secrets.E2E_VALID_PASSWORD }}" >> .env
+          echo "CUSTOMER_FIRST_NAME=John" >> .env
+          echo "CUSTOMER_LAST_NAME=Doe" >> .env
+          echo "CUSTOMER_EMAIL=${{ secrets.E2E_VALID_EMAIL }}" >> .env
+          echo "CI=true" >> .env
+      
+      - name: Run Cart Tests
+        run: npm run test:cart
+      
+      - name: Upload results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cart-test-results
+          path: playwright-report/
+          retention-days: 30
+
+  dashboard-tests:
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    needs: test
+    if: always()
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps
+      
+      - name: Create .env file
+        run: |
+          echo "BASE_URL=${{ secrets.E2E_BASE_URL }}" >> .env
+          echo "VALID_EMAIL=${{ secrets.E2E_VALID_EMAIL }}" >> .env
+          echo "VALID_PASSWORD=${{ secrets.E2E_VALID_PASSWORD }}" >> .env
+          echo "CI=true" >> .env
+      
+      - name: Run Dashboard Tests
+        run: npm run test:dashboard
+      
+      - name: Upload results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dashboard-test-results
+          path: playwright-report/
+          retention-days: 30
+
+  reviews-tests:
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    needs: test
+    if: always()
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps
+      
+      - name: Create .env file
+        run: |
+          echo "BASE_URL=${{ secrets.E2E_BASE_URL }}" >> .env
+          echo "VALID_EMAIL=${{ secrets.E2E_VALID_EMAIL }}" >> .env
+          echo "VALID_PASSWORD=${{ secrets.E2E_VALID_PASSWORD }}" >> .env
+          echo "CI=true" >> .env
+      
+      - name: Run Reviews Tests
+        run: npm run test:reviews
+      
+      - name: Upload results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reviews-test-results
+          path: playwright-report/
+          retention-days: 30
+
+  offers-tests:
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    needs: test
+    if: always()
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps
+      
+      - name: Create .env file
+        run: |
+          echo "BASE_URL=${{ secrets.E2E_BASE_URL }}" >> .env
+          echo "VALID_EMAIL=${{ secrets.E2E_VALID_EMAIL }}" >> .env
+          echo "VALID_PASSWORD=${{ secrets.E2E_VALID_PASSWORD }}" >> .env
+          echo "CI=true" >> .env
+      
+      - name: Run Offers Tests
+        run: npm run test:offers
+      
+      - name: Upload results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: offers-test-results
+          path: playwright-report/
+          retention-days: 30
+
+  returns-tests:
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    needs: test
+    if: always()
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps
+      
+      - name: Create .env file
+        run: |
+          echo "BASE_URL=${{ secrets.E2E_BASE_URL }}" >> .env
+          echo "VALID_EMAIL=${{ secrets.E2E_VALID_EMAIL }}" >> .env
+          echo "VALID_PASSWORD=${{ secrets.E2E_VALID_PASSWORD }}" >> .env
+          echo "CI=true" >> .env
+      
+      - name: Run Returns and Cancellations Tests
+        run: npm run test:returns
+      
+      - name: Upload results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: returns-test-results
+          path: playwright-report/
+          retention-days: 30
+
+  homepage-tests:
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    needs: test
+    if: always()
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps
+      
+      - name: Create .env file
+        run: |
+          echo "BASE_URL=${{ secrets.E2E_BASE_URL }}" >> .env
+          echo "VALID_EMAIL=${{ secrets.E2E_VALID_EMAIL }}" >> .env
+          echo "VALID_PASSWORD=${{ secrets.E2E_VALID_PASSWORD }}" >> .env
+          echo "CI=true" >> .env
+      
+      - name: Run Homepage Tests
+        run: npm run test:homepage
+      
+      - name: Upload results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: homepage-test-results
+          path: playwright-report/
+
+  report:
+    name: Publish Test Report
+    needs: [test, login-tests, checkout-tests, buying-scenarios-tests, api-tests, cart-tests, dashboard-tests, reviews-tests, offers-tests, returns-tests, homepage-tests]
+    runs-on: ubuntu-latest
+    if: always()
+    
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: all-reports
+      
+      - name: Publish test results
+        uses: EnricoMi/publish-unit-test-result-action@v2
+        if: always()
+        with:
+          files: |
+            all-reports/test-results-*/**
+          check_name: Test Results
+          comment_mode: always
